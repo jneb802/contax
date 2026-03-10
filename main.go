@@ -13,8 +13,8 @@ Usage:
   contax list [--json]
   contax search [--json] <query>
   contax show [--json] <name>
-  contax add --first <first> --last <last> [--email <email>] [--phone <phone>] [--note <note>] [--json]
-  contax update [--email <email>] [--phone <phone>] [--note <note>] [--json] <name>
+  contax add --first <first> --last <last> [options] [--json]
+  contax update [options] [--json] <name>
   contax delete <name>
 `)
 	os.Exit(1)
@@ -99,20 +99,40 @@ func main() {
 		email := fs.String("email", "", "email address")
 		phone := fs.String("phone", "", "phone number")
 		note := fs.String("note", "", "note")
+		nickname := fs.String("nickname", "", "nickname")
+		timezone := fs.String("timezone", "", "timezone")
+		gender := fs.String("gender", "", "gender")
+		language := fs.String("language", "", "preferred language")
+		birthday := fs.String("birthday", "", "birthday (YYYY-MM-DD)")
+		street := fs.String("street", "", "street address")
+		city := fs.String("city", "", "city")
+		state := fs.String("state", "", "state/region")
+		zip := fs.String("zip", "", "postal code")
+		country := fs.String("country", "", "country")
 		jsonOut := fs.Bool("json", false, "output as JSON")
 		fs.Parse(os.Args[2:])
 
 		if *first == "" || *last == "" {
-			fmt.Fprintln(os.Stderr, "usage: contax add --first <first> --last <last> [--email <email>] [--phone <phone>] [--note <note>]")
+			fmt.Fprintln(os.Stderr, "usage: contax add --first <first> --last <last> [options] [--json]")
 			os.Exit(1)
 		}
 
 		obj, err := cmdAdd(client, AddContactInput{
-			First: *first,
-			Last:  *last,
-			Email: *email,
-			Phone: *phone,
-			Note:  *note,
+			First:    *first,
+			Last:     *last,
+			Email:    *email,
+			Phone:    *phone,
+			Note:     *note,
+			Nickname: *nickname,
+			Timezone: *timezone,
+			Gender:   *gender,
+			Language: *language,
+			Birthday: *birthday,
+			Street:   *street,
+			City:     *city,
+			State:    *state,
+			Zip:      *zip,
+			Country:  *country,
 		})
 		if err != nil {
 			fatal(err)
@@ -131,11 +151,21 @@ func main() {
 		email := fs.String("email", "", "new email address")
 		phone := fs.String("phone", "", "new phone number")
 		note := fs.String("note", "", "new note")
+		nickname := fs.String("nickname", "", "new nickname")
+		timezone := fs.String("timezone", "", "new timezone")
+		gender := fs.String("gender", "", "new gender")
+		language := fs.String("language", "", "new preferred language")
+		birthday := fs.String("birthday", "", "new birthday (YYYY-MM-DD)")
+		street := fs.String("street", "", "new street address")
+		city := fs.String("city", "", "new city")
+		state := fs.String("state", "", "new state/region")
+		zip := fs.String("zip", "", "new postal code")
+		country := fs.String("country", "", "new country")
 		jsonOut := fs.Bool("json", false, "output as JSON")
 		fs.Parse(os.Args[2:])
 
 		if fs.NArg() < 1 {
-			fmt.Fprintln(os.Stderr, "usage: contax update [--email <email>] [--phone <phone>] [--note <note>] [--json] <name>")
+			fmt.Fprintln(os.Stderr, "usage: contax update [options] [--json] <name>")
 			os.Exit(1)
 		}
 
@@ -149,6 +179,26 @@ func main() {
 				input.Phone = phone
 			case "note":
 				input.Note = note
+			case "nickname":
+				input.Nickname = nickname
+			case "timezone":
+				input.Timezone = timezone
+			case "gender":
+				input.Gender = gender
+			case "language":
+				input.Language = language
+			case "birthday":
+				input.Birthday = birthday
+			case "street":
+				input.Street = street
+			case "city":
+				input.City = city
+			case "state":
+				input.State = state
+			case "zip":
+				input.Zip = zip
+			case "country":
+				input.Country = country
 			}
 		})
 

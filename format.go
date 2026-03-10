@@ -13,22 +13,43 @@ import (
 )
 
 type ContactJSON struct {
-	Name  string `json:"name"`
-	Email string `json:"email,omitempty"`
-	Phone string `json:"phone,omitempty"`
-	Note  string `json:"note,omitempty"`
-	Org   string `json:"org,omitempty"`
-	Path  string `json:"path"`
+	Name     string `json:"name"`
+	Email    string `json:"email,omitempty"`
+	Phone    string `json:"phone,omitempty"`
+	Note     string `json:"note,omitempty"`
+	Org      string `json:"org,omitempty"`
+	Nickname string `json:"nickname,omitempty"`
+	Timezone string `json:"timezone,omitempty"`
+	Gender   string `json:"gender,omitempty"`
+	Language string `json:"language,omitempty"`
+	Birthday string `json:"birthday,omitempty"`
+	Street   string `json:"street,omitempty"`
+	City     string `json:"city,omitempty"`
+	State    string `json:"state,omitempty"`
+	Zip      string `json:"zip,omitempty"`
+	Country  string `json:"country,omitempty"`
+	Path     string `json:"path"`
 }
 
 func contactToJSON(obj carddav.AddressObject) ContactJSON {
+	adr := parseADR(obj.Card.Value(vcard.FieldAddress))
 	return ContactJSON{
-		Name:  obj.Card.Value(vcard.FieldFormattedName),
-		Email: obj.Card.Value(vcard.FieldEmail),
-		Phone: obj.Card.Value(vcard.FieldTelephone),
-		Note:  obj.Card.Value(vcard.FieldNote),
-		Org:   obj.Card.Value(vcard.FieldOrganization),
-		Path:  obj.Path,
+		Name:     obj.Card.Value(vcard.FieldFormattedName),
+		Email:    obj.Card.Value(vcard.FieldEmail),
+		Phone:    obj.Card.Value(vcard.FieldTelephone),
+		Note:     obj.Card.Value(vcard.FieldNote),
+		Org:      obj.Card.Value(vcard.FieldOrganization),
+		Nickname: obj.Card.Value(vcard.FieldNickname),
+		Timezone: obj.Card.Value(vcard.FieldTimezone),
+		Gender:   obj.Card.Value(vcard.FieldGender),
+		Language: obj.Card.Value("LANG"),
+		Birthday: obj.Card.Value(vcard.FieldBirthday),
+		Street:   adr[0],
+		City:     adr[1],
+		State:    adr[2],
+		Zip:      adr[3],
+		Country:  adr[4],
+		Path:     obj.Path,
 	}
 }
 
@@ -77,10 +98,44 @@ func formatShow(obj *carddav.AddressObject, asJSON bool) error {
 		b.WriteString("  Phone: " + v + "\n")
 	}
 	if v := card.Value(vcard.FieldOrganization); v != "" {
-		b.WriteString("  Org:   " + v + "\n")
+		b.WriteString("  Org:      " + v + "\n")
+	}
+	if v := card.Value(vcard.FieldNickname); v != "" {
+		b.WriteString("  Nickname: " + v + "\n")
+	}
+	if v := card.Value(vcard.FieldBirthday); v != "" {
+		b.WriteString("  Birthday: " + v + "\n")
+	}
+	if v := card.Value(vcard.FieldGender); v != "" {
+		b.WriteString("  Gender:   " + v + "\n")
+	}
+	if v := card.Value("LANG"); v != "" {
+		b.WriteString("  Language: " + v + "\n")
+	}
+	if v := card.Value(vcard.FieldTimezone); v != "" {
+		b.WriteString("  Timezone: " + v + "\n")
+	}
+	adr := parseADR(card.Value(vcard.FieldAddress))
+	if adr[0] != "" || adr[1] != "" || adr[2] != "" || adr[3] != "" || adr[4] != "" {
+		b.WriteString("  Address:\n")
+		if adr[0] != "" {
+			b.WriteString("    Street:  " + adr[0] + "\n")
+		}
+		if adr[1] != "" {
+			b.WriteString("    City:    " + adr[1] + "\n")
+		}
+		if adr[2] != "" {
+			b.WriteString("    State:   " + adr[2] + "\n")
+		}
+		if adr[3] != "" {
+			b.WriteString("    Zip:     " + adr[3] + "\n")
+		}
+		if adr[4] != "" {
+			b.WriteString("    Country: " + adr[4] + "\n")
+		}
 	}
 	if v := card.Value(vcard.FieldNote); v != "" {
-		b.WriteString("  Note:  " + v + "\n")
+		b.WriteString("  Note:     " + v + "\n")
 	}
 
 	fmt.Print(b.String())

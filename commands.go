@@ -67,11 +67,21 @@ func resolveContact(c *Client, name string) (*carddav.AddressObject, error) {
 }
 
 type AddContactInput struct {
-	First string
-	Last  string
-	Email string
-	Phone string
-	Note  string
+	First    string
+	Last     string
+	Email    string
+	Phone    string
+	Note     string
+	Nickname string
+	Timezone string
+	Gender   string
+	Language string
+	Birthday string
+	Street   string
+	City     string
+	State    string
+	Zip      string
+	Country  string
 }
 
 func cmdAdd(c *Client, input AddContactInput) (*carddav.AddressObject, error) {
@@ -79,7 +89,7 @@ func cmdAdd(c *Client, input AddContactInput) (*carddav.AddressObject, error) {
 
 	uid := uuid.New().String()
 	card.SetValue(vcard.FieldUID, uid)
-	card.SetValue(vcard.FieldVersion, "3.0")
+	card.SetValue(vcard.FieldVersion, "4.0")
 
 	fn := strings.TrimSpace(input.First + " " + input.Last)
 	card.SetValue(vcard.FieldFormattedName, fn)
@@ -105,6 +115,34 @@ func cmdAdd(c *Client, input AddContactInput) (*carddav.AddressObject, error) {
 		card.SetValue(vcard.FieldNote, input.Note)
 	}
 
+	if input.Nickname != "" {
+		card.SetValue(vcard.FieldNickname, input.Nickname)
+	}
+
+	if input.Timezone != "" {
+		card.SetValue(vcard.FieldTimezone, input.Timezone)
+	}
+
+	if input.Gender != "" {
+		card.SetValue(vcard.FieldGender, input.Gender)
+	}
+
+	if input.Language != "" {
+		card.SetValue("LANG", input.Language)
+	}
+
+	if input.Birthday != "" {
+		card.SetValue(vcard.FieldBirthday, input.Birthday)
+	}
+
+	if input.Street != "" || input.City != "" || input.State != "" || input.Zip != "" || input.Country != "" {
+		adr := ";;" + input.Street + ";" + input.City + ";" + input.State + ";" + input.Zip + ";" + input.Country
+		card.Set(vcard.FieldAddress, &vcard.Field{
+			Value:  adr,
+			Params: vcard.Params{"TYPE": {"home"}},
+		})
+	}
+
 	path := c.addressbookPath + uid + ".vcf"
 	_, err := c.carddav.PutAddressObject(context.Background(), path, card)
 	if err != nil {
@@ -121,9 +159,19 @@ func cmdAdd(c *Client, input AddContactInput) (*carddav.AddressObject, error) {
 }
 
 type UpdateContactInput struct {
-	Email *string
-	Phone *string
-	Note  *string
+	Email    *string
+	Phone    *string
+	Note     *string
+	Nickname *string
+	Timezone *string
+	Gender   *string
+	Language *string
+	Birthday *string
+	Street   *string
+	City     *string
+	State    *string
+	Zip      *string
+	Country  *string
 }
 
 func cmdUpdate(c *Client, name string, input UpdateContactInput) (*carddav.AddressObject, error) {
@@ -152,6 +200,51 @@ func cmdUpdate(c *Client, name string, input UpdateContactInput) (*carddav.Addre
 		card.SetValue(vcard.FieldNote, *input.Note)
 	}
 
+	if input.Nickname != nil {
+		card.SetValue(vcard.FieldNickname, *input.Nickname)
+	}
+
+	if input.Timezone != nil {
+		card.SetValue(vcard.FieldTimezone, *input.Timezone)
+	}
+
+	if input.Gender != nil {
+		card.SetValue(vcard.FieldGender, *input.Gender)
+	}
+
+	if input.Language != nil {
+		card.SetValue("LANG", *input.Language)
+	}
+
+	if input.Birthday != nil {
+		card.SetValue(vcard.FieldBirthday, *input.Birthday)
+	}
+
+	// For address fields, merge with existing ADR
+	if input.Street != nil || input.City != nil || input.State != nil || input.Zip != nil || input.Country != nil {
+		parts := parseADR(card.Value(vcard.FieldAddress))
+		if input.Street != nil {
+			parts[0] = *input.Street
+		}
+		if input.City != nil {
+			parts[1] = *input.City
+		}
+		if input.State != nil {
+			parts[2] = *input.State
+		}
+		if input.Zip != nil {
+			parts[3] = *input.Zip
+		}
+		if input.Country != nil {
+			parts[4] = *input.Country
+		}
+		adr := ";;" + parts[0] + ";" + parts[1] + ";" + parts[2] + ";" + parts[3] + ";" + parts[4]
+		card.Set(vcard.FieldAddress, &vcard.Field{
+			Value:  adr,
+			Params: vcard.Params{"TYPE": {"home"}},
+		})
+	}
+
 	_, err = c.carddav.PutAddressObject(context.Background(), obj.Path, card)
 	if err != nil {
 		return nil, fmt.Errorf("updating contact: %w", err)
@@ -177,4 +270,18 @@ func cmdDelete(c *Client, name string) error {
 	}
 
 	return nil
+}
+
+// parseADR splits a vCard ADR value into [street, city, state, zip, country].
+// ADR format: pobox;extended;street;city;state;zip;country
+func parseADR(adr string) [5]string {
+	parts := strings.Split(adr, ";")
+	var result [5]string
+	// Skip pobox (0) and extended (1), map street(2) city(3) state(4) zip(5) country(6)
+	for i := 0; i < 5; i++ {
+		if i+2 < len(parts) {
+			result[i] = parts[i+2]
+		}
+	}
+	return result
 }
