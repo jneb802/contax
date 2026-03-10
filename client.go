@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/emersion/go-webdav"
 	"github.com/emersion/go-webdav/carddav"
+	"github.com/icholy/digest"
 )
 
 type Client struct {
@@ -15,7 +15,12 @@ type Client struct {
 }
 
 func NewClient(cfg *Config) (*Client, error) {
-	httpClient := webdav.HTTPClientWithBasicAuth(http.DefaultClient, cfg.Username, cfg.Password)
+	httpClient := &http.Client{
+		Transport: &digest.Transport{
+			Username: cfg.Username,
+			Password: cfg.Password,
+		},
+	}
 
 	davClient, err := carddav.NewClient(httpClient, cfg.URL)
 	if err != nil {
